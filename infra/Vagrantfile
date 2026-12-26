@@ -2,11 +2,11 @@
 # VM DevOps : une seule machine Ubuntu qui heberge toute la chaine CI/CD.
 #
 # Reglages possibles avant "vagrant up" (PowerShell) :
-#   $env:VM_RAM = "6144"    memoire en Mo   (defaut 12288)
+#   $env:VM_RAM = "6144"    memoire en Mo   (defaut 10240)
 #   $env:VM_CPUS = "2"      processeurs     (defaut 4)
 #   $env:VM_DISK = "80GB"   disque maximal  (defaut 64GB, taille de la box ; ne peut pas etre reduit)
 
-VM_RAM  = Integer(ENV.fetch("VM_RAM", "12288"))
+VM_RAM  = Integer(ENV.fetch("VM_RAM", "10240"))
 VM_CPUS = Integer(ENV.fetch("VM_CPUS", "4"))
 VM_DISK = ENV.fetch("VM_DISK", "64GB")
 
@@ -28,8 +28,11 @@ Vagrant.configure("2") do |config|
   config.vm.provider "virtualbox" do |vb|
     vb.name = "devops-jouini"
     vb.memory = VM_RAM
-    vb.cpus = VM_CPUS
+    # Un processeur de plus que ceux utilises par Linux : il reste libre pour les minuteries
+    # de VirtualBox. Sans lui, la VM se fige plusieurs minutes quand l'hyperviseur Windows est
+    # actif (https://github.com/VirtualBox/virtualbox/issues/1003).
+    vb.cpus = VM_CPUS + 1
   end
 
-  config.vm.provision "shell", path: "install_devops_tools.sh"
+  config.vm.provision "shell", path: "install_devops_tools.sh", env: { "VM_CPUS" => VM_CPUS }
 end

@@ -12,12 +12,14 @@ Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
 - MySQL is not reachable from Windows
 - Start takes 37 to 84 s
 
-### Open issue: the VM freezes when the laptop is on battery
-- Three whole-VM freezes (254 s, 251 s, 393 s), all after the laptop was unplugged at 19:19 local time.
-  None in the 26 minutes before, while plugged in. Strong correlation, not proven yet.
-- VBox.log shows "Guest seems to be unresponsive" and "TM: Giving up catch-up attempt" for each one.
-- Action: keep the laptop plugged in, then check VBox.log for new freezes during Phase 4.
-- If it still freezes while plugged in: try fewer CPUs, then discuss the Windows hypervisor with the user.
+### Solved: the VM froze for 4 to 6 minutes at a time (5 times on 2026-12-26)
+- First theory, laptop on battery, was wrong: two freezes happened while plugged in.
+- Cause: VirtualBox bug https://github.com/VirtualBox/virtualbox/issues/1003, open and present in 7.2.24. With the
+  Windows hypervisor active, the VM's last CPU runs all timers; a busy program there stops the whole VM.
+- Reproduced: a 3 s busy loop on the last CPU froze the VM 3 times out of 3, on the first CPU 0 out of 3.
+- Fix: the VM gets VM_CPUS + 1 CPUs and Linux uses only VM_CPUS (`nr_cpus`), so the last one stays free.
+- After the fix: 8 single-CPU runs and 3 runs of 8 parallel jobs, no freeze. Keep checking VBox.log for "Giving up catch-up".
+- The VM restart was tested at the same time: Jenkins and Docker come back on their own.
 
 ### Phase 2 checks (run in the VM)
 - `mvn clean verify` without MySQL: 26 tests pass, JaCoCo 66% of instructions, 64% of lines
@@ -35,7 +37,6 @@ Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
 - Jenkins 2.580.3 returns HTTP 200 on http://192.168.33.10:8080 from Windows
 - Java trusts all 112 system certificates and Maven downloads over HTTPS (warnings in the first install log are harmless)
 - Performance: VirtualBox falls back to the Windows hypervisor (VT-x unavailable). Hashing 1 GB took 11.3 s in the VM and 2.8 s on the host. This is a rough comparison: the programs differ and other checks were running. Disk writes: 84 MB/s.
-- Not tested: a VM restart
 
 ## Project values
 - Class: 4Actuariat -> repo `4Actuariat_jouini`
@@ -50,7 +51,7 @@ Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
 - The project runs on this PC, and Aziz will work on it here. VM sizing targets this PC.
   Low-RAM scripts are still planned, because this PC often has only about 9 GB of RAM free.
 - Windows hypervisor and Memory Integrity stay on; measure VirtualBox performance first.
-- VM: 12 GB RAM by default (VM_RAM overrides), 4 CPUs, 64 GB maximum disk.
+- VM: 10 GB RAM by default (VM_RAM overrides; this PC has about 10 GB free beside a 6 GB VM), 4 CPUs plus 1 reserved, 64 GB maximum disk.
 - fs.file-max is set to 2097152 (SonarQube needs at least 131072).
 - Low-RAM start/stop scripts are added as each group (ci, k8s, monitoring) appears.
 
