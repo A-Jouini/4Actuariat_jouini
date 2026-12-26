@@ -10,8 +10,14 @@ group=${2:-}
 case "$action:$group" in
   start:app) docker compose up -d --wait --wait-timeout 300 ;;
   stop:app)  docker compose down ;;               # le volume de donnees est conserve
-  start:ci)  sudo systemctl start jenkins ;;
-  stop:ci)   sudo systemctl stop jenkins ;;
+  start:ci)
+    sudo systemctl start jenkins
+    docker compose -f infra/sonarqube/docker-compose.yml up -d --wait --wait-timeout 400
+    ;;
+  stop:ci)
+    docker compose -f infra/sonarqube/docker-compose.yml down
+    sudo systemctl stop jenkins
+    ;;
   status:*)
     echo "jenkins : $(systemctl is-active jenkins || true)"
     docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'

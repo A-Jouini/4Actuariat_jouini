@@ -1,0 +1,26 @@
+name: sonarqube
+
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    ports:
+      - "9000:9000"
+    volumes:
+      - data:/opt/sonarqube/data
+      - extensions:/opt/sonarqube/extensions
+      - logs:/opt/sonarqube/logs
+    ulimits:
+      nofile: 131072
+      nproc: 8192
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 240s
+
+volumes:
+  data:
+  extensions:
+  logs:
