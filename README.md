@@ -18,4 +18,26 @@ vagrant up
 Jenkins répond ensuite sur http://192.168.33.10:8080.
 Pour un PC avec moins de mémoire : `$env:VM_RAM = "6144"` avant `vagrant up`.
 
+**Garder le PC branché sur secteur** : sur batterie, nous avons observé des blocages de la VM de plusieurs minutes.
+
+## Lancer l'application avec Docker Compose
+
+Dans la VM (`vagrant ssh`) :
+
+```bash
+cd /workspace
+cp .env.example .env      # la première fois, puis remplacer les mots de passe
+docker compose build
+bash infra/stack.sh start app
+```
+
+| Service | Adresse |
+|---|---|
+| Site web | http://192.168.33.10:8081 |
+| Adminer (consulter la base) | http://192.168.33.10:8082 |
+| API du backend | http://192.168.33.10:8089 |
+
+`bash infra/stack.sh stop app` arrête tout sans perdre les données. `docker compose down -v` les supprime.
+Si le démarrage échoue avec « condition "service_healthy" not met », relancer la commande `start`.
+
 L'avancement détaillé est dans [PROGRESS.md](PROGRESS.md), les explications dans [docs/GUIDE_ETUDE.md](docs/GUIDE_ETUDE.md).

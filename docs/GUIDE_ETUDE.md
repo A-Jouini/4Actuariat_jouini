@@ -83,3 +83,56 @@ Une bonne couverture ne prouve pas que les tests sont bons, mais une couverture 
 **À quoi sert Actuator ?**
 Il ajoute des adresses de contrôle à l'application : `/actuator/health` (est-elle en bonne santé ?) et
 `/actuator/prometheus` (ses mesures, que Prometheus collectera). Les autres adresses restent fermées par sécurité.
+
+## Phase 3 : Docker
+
+**Docker emballe une application avec tout ce dont elle a besoin**, pour qu'elle fonctionne de la même façon partout.
+
+| Mot | Sens |
+|---|---|
+| Image | Le paquet prêt à l'emploi, qui ne change pas |
+| Conteneur | Une image en cours d'exécution |
+| `Dockerfile` | La recette pour fabriquer une image |
+| Volume | Un espace de stockage qui survit aux conteneurs |
+| Docker Hub | Le site où l'on publie les images |
+| Docker Compose | L'outil qui lance plusieurs conteneurs ensemble, décrits dans `docker-compose.yml` |
+
+### Nos quatre conteneurs
+
+| Conteneur | Rôle |
+|---|---|
+| `mysql` | La base de données, invisible depuis l'extérieur |
+| `backend` | L'API Spring Boot |
+| `frontend` | nginx, qui sert le site et transmet `/api/...` au backend |
+| `adminer` | Une page web pour consulter la base |
+
+Chemin d'une demande : navigateur → nginx (8081) → `/api/entreprise/all` → backend → MySQL.
+
+### Questions possibles
+
+**Quelle est la différence entre un conteneur et une machine virtuelle ?**
+Une VM contient un système d'exploitation complet : elle est lourde et lente à démarrer. Un conteneur partage
+le noyau du système hôte : il est léger et démarre vite. Ici, nos conteneurs tournent dans une VM.
+
+**Qu'est-ce qu'un Dockerfile multi-étapes ?**
+La première étape construit l'application avec Maven ou Node. La seconde ne garde que le résultat.
+L'image finale est plus petite et contient moins d'outils utilisables par un attaquant.
+
+**Pourquoi copier `pom.xml` avant le code source ?**
+Docker garde chaque étape en cache. Tant que `pom.xml` ne change pas, les dépendances ne sont pas retéléchargées.
+
+**Que deviennent les données si on supprime le conteneur MySQL ?**
+Elles restent dans le volume `mysql_data`. Nous l'avons vérifié avec `docker compose down` puis `up`.
+
+**`depends_on` suffit-il pour attendre la base ?**
+Seul, il attend que le conteneur soit lancé, pas que MySQL soit prêt. Nous ajoutons des `healthcheck` et
+la condition `service_healthy` : le backend démarre quand MySQL répond vraiment.
+
+**Comment le backend trouve-t-il la base ?**
+Compose crée un réseau privé où chaque service est joignable par son nom, ici `mysql:3306`.
+
+**Où sont les mots de passe ?**
+Dans le fichier `.env`, ignoré par Git. Seul le modèle `.env.example` est publié.
+
+**Pourquoi le backend ne tourne-t-il pas en `root` ?**
+Si un attaquant prend le contrôle de l'application, il a moins de droits.
