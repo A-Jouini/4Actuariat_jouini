@@ -2,7 +2,9 @@ package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.backend.entity.Entreprise;
+import tn.esprit.backend.exception.ResourceNotFoundException;
 import tn.esprit.backend.repository.EntrepriseRepository;
 import tn.esprit.backend.service.IEntrepriseService;
 
@@ -20,8 +22,12 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
     }
 
     @Override
+    @Transactional
     public Entreprise updateEntreprise(Entreprise entreprise) {
-        return entrepriseRepository.save(entreprise);
+        Entreprise existing = getEntrepriseById(entreprise.getId());
+        existing.setNom(entreprise.getNom());
+        existing.setAdresse(entreprise.getAdresse());
+        return entrepriseRepository.save(existing);
     }
 
     @Override
@@ -31,7 +37,8 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise getEntrepriseById(Long id) {
-        return entrepriseRepository.findById(id).orElse(null);
+        return entrepriseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Entreprise", id));
     }
 
     @Override

@@ -2,8 +2,10 @@ package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.backend.entity.Projet;
 import tn.esprit.backend.entity.ProjetDetaille;
+import tn.esprit.backend.exception.ResourceNotFoundException;
 import tn.esprit.backend.repository.ProjetDetailleRepository;
 import tn.esprit.backend.repository.ProjetRepository;
 import tn.esprit.backend.service.IProjetDetailleService;
@@ -23,8 +25,14 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
     }
 
     @Override
+    @Transactional
     public ProjetDetaille updateProjetDetaille(ProjetDetaille projetDetaille) {
-        return projetDetailleRepository.save(projetDetaille);
+        ProjetDetaille existing = getProjetDetailleById(projetDetaille.getId());
+        existing.setDescription(projetDetaille.getDescription());
+        existing.setTechnologie(projetDetaille.getTechnologie());
+        existing.setCoutProvisoire(projetDetaille.getCoutProvisoire());
+        existing.setDateDebut(projetDetaille.getDateDebut());
+        return projetDetailleRepository.save(existing);
     }
 
     @Override
@@ -34,7 +42,8 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille getProjetDetailleById(Long id) {
-        return projetDetailleRepository.findById(id).orElse(null);
+        return projetDetailleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ProjetDetaille", id));
     }
 
     @Override
@@ -48,9 +57,12 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
     }
 
     @Override
+    @Transactional
     public ProjetDetaille assignProjetDetailleToProjet(Long projetDetailleId, Long projetId) {
-        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId)
+                .orElseThrow(() -> new ResourceNotFoundException("ProjetDetaille", projetDetailleId));
+        Projet projet = projetRepository.findById(projetId)
+                .orElseThrow(() -> new ResourceNotFoundException("Projet", projetId));
         projetDetaille.setProjet(projet);
         return projetDetailleRepository.save(projetDetaille);
     }

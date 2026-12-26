@@ -2,7 +2,9 @@ package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.backend.entity.Projet;
+import tn.esprit.backend.exception.ResourceNotFoundException;
 import tn.esprit.backend.repository.ProjetRepository;
 import tn.esprit.backend.service.IProjetService;
 
@@ -20,8 +22,11 @@ public class ProjetServiceImpl implements IProjetService {
     }
 
     @Override
+    @Transactional
     public Projet updateProjet(Projet projet) {
-        return projetRepository.save(projet);
+        Projet existing = getProjetById(projet.getId());
+        existing.setSujet(projet.getSujet());
+        return projetRepository.save(existing);
     }
 
     @Override
@@ -31,7 +36,8 @@ public class ProjetServiceImpl implements IProjetService {
 
     @Override
     public Projet getProjetById(Long id) {
-        return projetRepository.findById(id).orElse(null);
+        return projetRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Projet", id));
     }
 
     @Override
