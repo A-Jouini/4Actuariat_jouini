@@ -6,3 +6,7 @@ Vagrantfile text eol=lf
 *.cmd text eol=crlf
 *.jar binary
 *.ico binary
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.template text eol=lf
+.env.example text eol=lf
