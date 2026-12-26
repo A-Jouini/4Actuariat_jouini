@@ -1,8 +1,15 @@
 # PROGRESS
 
 ## Status (2026-12-26)
-Phases 1 to 3 done and verified. Next: Phase 4 (Jenkins and SonarQube).
-Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
+Phases 1 to 3 done and merged into `main`. Phase 4 in progress on branch `phase-4-jenkins`.
+
+### Phase 4 so far
+- SonarQube 26.12.0.136340-community runs in the VM (infra/sonarqube), status UP on port 9000
+- Jenkins: 120 plugins installed from infra/jenkins/plugins.txt, configured by infra/jenkins/jenkins.yaml
+  (tools, SonarQube server, multibranch job `4Actuariat_jouini` that checks GitHub every 2 minutes)
+- Jenkinsfile syntax accepted by the Jenkins validator; the pipeline has never run yet
+- Waiting for the user: Jenkins first login, SonarQube password, token and webhook, GitHub repo, Docker Hub token
+- Credential IDs expected in Jenkins: `sonar-token` (secret text), `dockerhub` (username and token)
 
 ### Phase 3 checks
 - Both images build in the VM; the backend runs as uid 10001
@@ -63,5 +70,5 @@ Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
 ## Next step
-Phase 4: laptop plugged in, merge `phase-3-docker`, first Jenkins login (user), SonarQube container, Jenkinsfile,
-GitHub repo and Docker Hub token (created by the user and typed into Jenkins, never in chat).
+After the user's login steps: merge `phase-4-jenkins` into `main`, push, get a green pipeline, record the 7 Sonar
+answers before and after fixes, then prove on a throwaway branch that the Quality Gate stops the pipeline.
