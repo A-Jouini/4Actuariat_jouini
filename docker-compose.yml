@@ -1,0 +1,79 @@
+name: projet-devops
+
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?definir dans .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?definir dans .env}
+      MYSQL_USER: ${MYSQL_USER:?definir dans .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?definir dans .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [app]
+    mem_limit: 768m
+    healthcheck:
+      # TCP et non socket : ignore le serveur temporaire du premier demarrage
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER -e 'SELECT 1' $$MYSQL_DATABASE"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  backend:
+    image: azizjouini05/jouiniaziz_4actuariat_backend:${TAG:-local}
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "8089:8080"
+    networks: [app]
+    mem_limit: 768m
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  frontend:
+    image: azizjouini05/jouiniaziz_4actuariat_frontend:${TAG:-local}
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "8081:80"
+    networks: [app]
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:5.5.1
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "8082:8080"
+    networks: [app]
+    mem_limit: 128m
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  app:
+
+volumes:
+  mysql_data:

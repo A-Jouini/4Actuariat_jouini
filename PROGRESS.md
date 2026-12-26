@@ -1,7 +1,23 @@
 # PROGRESS
 
 ## Status (2026-12-26)
-Phases 1 and 2 done and verified. Next: Phase 3 (Docker).
+Phases 1 to 3 done and verified. Next: Phase 4 (Jenkins and SonarQube).
+Phase 3 is on branch `phase-3-docker`, not merged into `main` yet.
+
+### Phase 3 checks
+- Both images build in the VM; the backend runs as uid 10001
+- Created an entreprise through the website in a browser at http://192.168.33.10:8081
+- It is still there after `docker compose down` then `up`
+- Deep link /equipes, API 404 through nginx, backend on 8089 and Adminer page on 8082 all respond (Adminer login not tested)
+- MySQL is not reachable from Windows
+- Start takes 37 to 84 s
+
+### Open issue: the VM freezes when the laptop is on battery
+- Three whole-VM freezes (254 s, 251 s, 393 s), all after the laptop was unplugged at 19:19 local time.
+  None in the 26 minutes before, while plugged in. Strong correlation, not proven yet.
+- VBox.log shows "Guest seems to be unresponsive" and "TM: Giving up catch-up attempt" for each one.
+- Action: keep the laptop plugged in, then check VBox.log for new freezes during Phase 4.
+- If it still freezes while plugged in: try fewer CPUs, then discuss the Windows hypervisor with the user.
 
 ### Phase 2 checks (run in the VM)
 - `mvn clean verify` without MySQL: 26 tests pass, JaCoCo 66% of instructions, 64% of lines
@@ -46,4 +62,5 @@ Phases 1 and 2 done and verified. Next: Phase 3 (Docker).
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
 ## Next step
-Phase 3: Dockerfiles, docker-compose.yml (MySQL, backend, frontend, Adminer), then test data persistence from the host browser.
+Phase 4: laptop plugged in, merge `phase-3-docker`, first Jenkins login (user), SonarQube container, Jenkinsfile,
+GitHub repo and Docker Hub token (created by the user and typed into Jenkins, never in chat).
