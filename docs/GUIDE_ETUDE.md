@@ -1,0 +1,85 @@
+# Guide d'étude
+
+Ce guide explique chaque partie de la chaîne et prépare aux questions de la validation.
+Il est complété à chaque phase.
+
+## L'idée générale en une minute
+
+Un développeur modifie le code et l'envoie sur GitHub. À partir de là, tout doit être automatique :
+construire l'application, la tester, vérifier sa qualité, l'emballer, la publier, la déployer, puis la surveiller.
+
+- **Intégration continue (CI)** : à chaque modification, le code est construit et testé automatiquement.
+- **Livraison continue (CD)** : le résultat validé devient un livrable prêt à être déployé.
+- **Supervision continue** : on mesure en permanence l'état de l'application et des serveurs.
+
+## Phase 1 : la machine virtuelle
+
+**VirtualBox** simule un ordinateur complet à l'intérieur de Windows. **Vagrant** pilote VirtualBox
+à partir d'un fichier texte, le `Vagrantfile`. Notre VM est une Ubuntu 22.04, d'adresse `192.168.33.10`.
+
+### Questions possibles
+
+**Quelle est la différence entre VirtualBox et Vagrant, et pourquoi garder le `Vagrantfile` dans Git ?**
+VirtualBox fait tourner la machine virtuelle ; Vagrant la crée et la configure automatiquement.
+Le `Vagrantfile` décrit la machine (système, mémoire, adresse IP). Dans Git, il permet à n'importe qui
+de recréer la même machine avec `vagrant up`, et garde l'historique des changements.
+C'est le principe de l'« infrastructure as code ».
+
+**Le script d'installation est idempotent. Qu'est-ce que cela veut dire ?**
+On peut le lancer une ou dix fois : le résultat final est le même. Au deuxième passage, il constate que
+tout est déjà installé et ne casse rien. C'est utile pour reprendre après une panne ou mettre à jour la machine.
+
+**Pourquoi l'utilisateur `jenkins` est-il dans le groupe `docker` ?**
+Jenkins doit construire et publier des images Docker. Or seuls `root` et les membres du groupe `docker`
+peuvent commander Docker. Sans ce groupe, l'étape Docker échoue avec « permission denied ».
+Attention : ce groupe donne en pratique des droits équivalents à `root` sur la machine.
+
+## Phase 2 : l'application et ses tests
+
+L'application a trois parties :
+
+| Partie | Technologie | Rôle |
+|---|---|---|
+| Frontend | Angular | Les pages affichées dans le navigateur |
+| Backend | Spring Boot (Java) | L'API REST : reçoit les demandes et applique les règles |
+| Base de données | MySQL | Conserve les données |
+
+### Ce que nous avons corrigé
+
+1. **Adresses fixes.** Le frontend appelait `http://localhost:8080`, ce qui ne marche que sur le PC du développeur.
+   Il appelle maintenant `/api/...` : le serveur web transmettra ces demandes au backend.
+2. **Identifiant inconnu.** L'application plantait (`NullPointerException`). Elle répond maintenant 404, « introuvable ».
+3. **Perte de données.** Modifier une équipe effaçait ses projets. Un test vérifie désormais qu'ils sont conservés.
+4. **Configuration.** L'adresse et le mot de passe de la base viennent de variables d'environnement.
+   Le même livrable fonctionne donc en local, dans Docker et dans Kubernetes.
+
+### Commandes Maven
+
+| Commande | Effet |
+|---|---|
+| `mvn clean` | Supprime le dossier `target` (anciens résultats) |
+| `mvn compile` | Compile le code Java |
+| `mvn test` | Compile puis lance les tests |
+| `mvn package` | Crée le livrable, un fichier `.jar` |
+| `mvn verify` | Lance toutes les vérifications |
+| `mvn install` | Copie en plus le livrable dans le dépôt local `~/.m2` |
+
+Chaque commande (sauf `clean`) exécute aussi les étapes précédentes : c'est le cycle de vie Maven.
+
+### Questions possibles
+
+**Pourquoi les tests utilisent-ils H2 et non MySQL ?**
+H2 est une petite base de données en mémoire. Jenkins peut ainsi lancer les tests sans installer de serveur MySQL,
+et chaque exécution part d'une base vide.
+
+**Quelle est la différence entre un test unitaire et un test d'intégration ?**
+Le test unitaire vérifie une classe seule ; Mockito remplace ce dont elle dépend par des imitations.
+Le test d'intégration démarre l'application entière et vérifie que les parties fonctionnent ensemble.
+
+**À quoi sert JaCoCo ?**
+Il mesure la couverture : la part du code exécutée par les tests. SonarQube lira son rapport XML.
+Une bonne couverture ne prouve pas que les tests sont bons, mais une couverture faible montre ce qui n'est pas testé.
+
+**À quoi sert Actuator ?**
+Il ajoute des adresses de contrôle à l'application : `/actuator/health` (est-elle en bonne santé ?) et
+`/actuator/prometheus` (ses mesures, que Prometheus collectera). Les autres adresses restent fermées par sécurité.

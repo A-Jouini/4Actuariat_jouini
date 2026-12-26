@@ -1,7 +1,15 @@
 # PROGRESS
 
 ## Status (2026-12-26)
-Phase 1 done and verified. Waiting for the go-ahead for Phase 2.
+Phases 1 and 2 done and verified. Next: Phase 3 (Docker).
+
+### Phase 2 checks (run in the VM)
+- `mvn clean verify` without MySQL: 26 tests pass, JaCoCo 66% of instructions, 64% of lines
+- Frontend in node:24.24.0-alpine: `npm ci`, 4 tests and the production build all pass
+- Packaged jar against mysql:8.0: create and list work, unknown IDs return 404, `/actuator/env` returns 404, Prometheus metrics present
+- The regression test fails when the old `updateEquipe` code is restored (projects drop from 1 to 0)
+- Backend startup takes about 27 s in the VM: allow for this in health checks and Kubernetes probes
+- Known limit, not fixed: an update sent without an id is not handled as a 404
 
 ### Phase 1 checks
 - `vagrant up` from nothing: exit 0 (run with VM_RAM=6144; the 12 GB default has not been run)
@@ -15,11 +23,12 @@ Phase 1 done and verified. Waiting for the go-ahead for Phase 2.
 
 ## Project values
 - Class: 4Actuariat -> repo `4Actuariat_jouini`
-- Images: `<dockerhub_user>/jouiniaziz_4actuariat_backend` and `..._frontend` (Docker requires lowercase)
+- Images: `azizjouini05/jouiniaziz_4actuariat_backend` and `..._frontend` (Docker requires lowercase)
 - GitHub user: A-Jouini
 - Git author: Aziz Jouini, school email, set in this repo's local config only
-- Docker Hub user: none yet, Aziz must create an account before Phase 4
-- Deadline: not given yet
+- Docker Hub user: azizjouini05
+- Deadline: exact date unknown, possibly 1 to 2 days after 2026-12-26. Priority: finish the required phases first.
+- Validation takes place on this PC (confirmed acceptable by the user).
 
 ## Decisions
 - The project runs on this PC, and Aziz will work on it here. VM sizing targets this PC.
@@ -37,4 +46,4 @@ Phase 1 done and verified. Waiting for the go-ahead for Phase 2.
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
 ## Next step
-Phase 2: import the teacher's app, remove the duplicate backend, fix the known traps, add tests, JaCoCo and Actuator.
+Phase 3: Dockerfiles, docker-compose.yml (MySQL, backend, frontend, Adminer), then test data persistence from the host browser.
