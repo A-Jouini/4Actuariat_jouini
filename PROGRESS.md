@@ -101,7 +101,14 @@ Left: Phase 7 (notifications) and Phase 8 (final deliverables).
 ## Pinned versions (in infra/install_devops_tools.sh)
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
+### Phase 7 and 8 checks
+- Update without an id: 400 instead of 500, checked by 4 new tests (33 in total) and on the live site
+- Requests during a deployment: pipeline 4 lost 8 of 540 (MySQL also restarted that time). After adding a 10 s `preStop` wait,
+  pipeline 5 lost 0 of 364 (MySQL did not restart). Two things differed, so the exact cause of the 8 failures is not proven
+- PetClinic job and email server settings validated on a temporary Jenkins, then applied to the real one. PetClinic has not been run yet
+- Every command of `docs/TP_KUBERNETES.md` tested, then the `tp` namespace removed. Aziz still has to do it and write the answers
+
 ## Next step
-Final pass: fix the 500 on an update without an id, emails on success/failure (SMTP login needed from the user), PetClinic job,
-Kubernetes workshop sheet, `docs/CAPTURES.md`, final README and guide, rebuild test, then token revocation.
-For the rebuild test, prefer a second temporary VM: destroying this one would lose the Jenkins and SonarQube history.
+Rebuild test running in a second VM (`devops-essai`, clone in `C:/devops-essai`, main VM switched off meanwhile).
+Afterwards: delete that VM and clone, start the main VM, then `start ci`, `start k8s`, `start monitoring`.
+Then: `smtp` credential from the user, email step in the Jenkinsfile, missing screenshots, final secret scan, token revocation.
