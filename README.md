@@ -157,7 +157,7 @@ Google, jamais le mot de passe du compte. Pour un autre fournisseur, changer le 
 |---|---|
 | Tout est très lent, ou la VM semble arrêtée | Brancher le PC et désactiver sa mise en veille : la VM s'arrête quand le PC dort |
 | Une page ne répond pas | `bash /workspace/infra/stack.sh status`, puis démarrer le groupe concerné |
-| Après un redémarrage du PC | `vagrant up`, puis `start ci`, `start k8s` et `start monitoring` |
+| Après un redémarrage du PC | `vagrant up`, puis `start ci`, `start k8s` et `start monitoring`, un par un |
 | Le pipeline échoue avec « Could not find credentials » | L'identifiant manque, ou il est dans l'espace personnel au lieu de **System** |
 | Le pipeline attend au Quality Gate | Vérifier le webhook de SonarQube et l'adresse autorisée |
 | Un pod ne démarre pas | `kubectl -n devops describe pod <nom>` puis `kubectl -n devops logs <nom>` |

@@ -5,6 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ $EUID -ne 0 ]] || { echo "A lancer sans sudo." >&2; exit 1; }
 
+# Juste apres le demarrage de la VM, Docker peut etre trop occupe pour repondre a Minikube
+for _ in $(seq 30); do
+  timeout 5 docker version > /dev/null 2>&1 && break
+  sleep 5
+done
+
 # Kubernetes 1.37 : version la plus recente prise en charge par Minikube 1.39.
 # Les ports publies et l'adresse (utilisee par Prometheus) sont fixes a la creation du cluster.
 minikube start --driver=docker --kubernetes-version=v1.37.0 --static-ip=192.168.49.2 \

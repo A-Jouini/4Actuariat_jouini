@@ -113,6 +113,9 @@ Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Mi
   the 10 min default limit (it became ready about 4 min later). Limits raised: `progressDeadlineSeconds` 1200, pipeline wait 900 s.
   Repeated with the images deleted: whole app ready in 1 min 53 s (so the new limits were not needed that time)
 
+- Restart of the main VM: Minikube refused to start once because Docker was still busy just after boot.
+  `setup_k8s.sh` now waits for Docker. Afterwards all services, 4 targets, the data and the Jenkins credentials were back
+
 ## Next step
 `smtp` credential from the user, then the email step in the Jenkinsfile, missing screenshots (`docs/CAPTURES.md`),
 PetClinic run and Kubernetes workshop by Aziz, final secret scan, token revocation.
