@@ -6,6 +6,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.entity.Projet;
@@ -16,6 +17,7 @@ import tn.esprit.backend.service.IEquipeService;
 import tn.esprit.backend.service.IProjetDetailleService;
 import tn.esprit.backend.service.IProjetService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -24,8 +26,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -106,5 +110,53 @@ class ControllersTest {
                 .thenReturn(List.of(ProjetDetaille.builder().technologie("Docker").build()));
         mvc.perform(get("/projet-detaille/by-projet/1")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].technologie").value("Docker"));
+    }
+
+    /** Un ajout ne doit jamais ecraser un enregistrement existant : l'id envoye est ignore. */
+    @Test
+    void addIgnoresTheIdSentByTheClient() throws Exception {
+        send(post("/entreprise/add"), "{\"id\":5,\"nom\":\"ESPRIT\",\"adresse\":\"Ariana\"}");
+        verify(entrepriseService).addEntreprise(argThat(e -> e.getId() == null
+                && "ESPRIT".equals(e.getNom()) && "Ariana".equals(e.getAdresse())));
+
+        send(post("/equipe/add"), "{\"id\":5,\"nom\":\"Data\",\"specialite\":\"IA\",\"entreprise\":{\"id\":2}}");
+        verify(equipeService).addEquipe(argThat(e -> e.getId() == null
+                && "Data".equals(e.getNom()) && e.getEntreprise().getId() == 2L));
+
+        send(post("/projet/add"), "{\"id\":5,\"sujet\":\"DevOps\"}");
+        verify(projetService).addProjet(argThat(p -> p.getId() == null && "DevOps".equals(p.getSujet())));
+
+        send(post("/projet-detaille/add"), "{\"id\":5,\"technologie\":\"Docker\",\"dateDebut\":\"2026-12-27\"}");
+        verify(detailleService).addProjetDetaille(argThat(d -> d.getId() == null
+                && "Docker".equals(d.getTechnologie()) && LocalDate.of(2026, 12, 27).equals(d.getDateDebut())));
+    }
+
+    @Test
+    void updateKeepsTheIdSentByTheClient() throws Exception {
+        send(put("/entreprise/update"), "{\"id\":5,\"nom\":\"ESPRIT\"}");
+        verify(entrepriseService).updateEntreprise(argThat(e -> e.getId() == 5L));
+
+        send(put("/equipe/update"), "{\"id\":5,\"nom\":\"Data\"}");
+        verify(equipeService).updateEquipe(argThat(e -> e.getId() == 5L && e.getEntreprise() == null));
+
+        send(put("/projet/update"), "{\"id\":5,\"sujet\":\"DevOps\"}");
+        verify(projetService).updateProjet(argThat(p -> p.getId() == 5L));
+
+        send(put("/projet-detaille/update"), "{\"id\":5,\"coutProvisoire\":12.5}");
+        verify(detailleService).updateProjetDetaille(argThat(d -> d.getId() == 5L && d.getCoutProvisoire() == 12.5));
+    }
+
+    /** Sans l'en-tete Access-Control-Allow-Origin, le navigateur bloque l'appel d'un autre site. */
+    @Test
+    void otherWebsitesAreNotAllowedToCallTheApi() throws Exception {
+        mvc.perform(get("/entreprise/all").header("Origin", "http://autre-site.example"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        mvc.perform(options("/entreprise/add").header("Origin", "http://autre-site.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    private void send(MockHttpServletRequestBuilder request, String json) throws Exception {
+        mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isOk());
     }
 }
