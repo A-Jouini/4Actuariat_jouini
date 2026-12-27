@@ -155,8 +155,9 @@ le `Jenkinsfile`. **SonarQube** lit le code sans l'exécuter et signale bugs, fa
 | Package | Crée le livrable `.jar` et l'archive dans Jenkins |
 | Images Docker | Construit les deux images, avec le numéro du build et `latest` |
 | Docker Hub | Publie les deux images |
+| Deploy Kubernetes | Met les nouvelles images en service (phase 5) |
 
-Les deux dernières étapes ne tournent que sur la branche `main`.
+Les trois dernières étapes ne tournent que sur la branche `main`.
 
 ### Les sept réponses SonarQube
 
@@ -281,7 +282,8 @@ C'est ce qui les associe. Sans `manual` des deux côtés, Minikube créerait aut
 
 **Pourquoi la stratégie `Recreate` pour MySQL ?**
 Deux serveurs MySQL ne doivent pas écrire dans les mêmes fichiers. L'ancien pod est arrêté avant de démarrer le nouveau.
-Le backend utilise au contraire une mise à jour progressive (*rolling update*), sans coupure.
+Le backend utilise au contraire une mise à jour progressive (*rolling update*) : un nouveau pod doit être prêt
+avant l'arrêt d'un ancien.
 
 **À quoi servent les trois sondes (probes) ?**
 `startupProbe` laisse le temps de démarrer. `readinessProbe` décide si le pod reçoit des demandes.
@@ -334,6 +336,9 @@ puis *firing* (envoyée à Alertmanager). Pour déclencher la première exprès,
 for i in 1 2 3 4; do nice -n 19 timeout 240 yes > /dev/null & done
 ```
 
+Pour provoquer de vraies erreurs 5xx, arrêter la base avec `kubectl -n devops scale deployment/mysql --replicas=0`,
+utiliser le site, puis la relancer avec `--replicas=1`.
+
 ### Questions possibles
 
 **Prometheus fonctionne en « pull ». Qu'est-ce que cela veut dire ?**
@@ -355,3 +360,22 @@ des pods à Kubernetes et lit chaque pod séparément, avec un compte qui a seul
 
 **Comment le tableau de bord Grafana est-il créé ?**
 À partir d'un fichier JSON du dépôt (*provisioning*). Il réapparaît donc à l'identique sur une nouvelle installation.
+
+## Phase 7 : les notifications
+
+À la fin de chaque pipeline, Jenkins envoie un email de réussite ou d'échec avec un lien vers le build.
+
+**Pourquoi Jenkins interroge-t-il GitHub au lieu de recevoir un webhook ?**
+Un webhook est immédiat, mais GitHub doit pouvoir joindre Jenkins. Notre VM n'est pas visible depuis Internet :
+il faudrait un tunnel (ngrok, par exemple), qui exposerait Jenkins. Vérifier toutes les 2 minutes est plus lent, mais plus sûr.
+
+**Pourquoi un mot de passe d'application ?**
+Il ne sert qu'à envoyer des emails et peut être révoqué seul. Le vrai mot de passe du compte n'est jamais donné à Jenkins.
+
+## Avant la validation
+
+1. Démarrer la VM (`vagrant up`), puis les groupes `ci`, `k8s` et `monitoring`. Prévoir 15 minutes.
+2. Vérifier que toutes les cibles sont UP dans Prometheus.
+3. Démonstration : modifier un texte du site, faire un commit, suivre le pipeline (environ 13 minutes), puis recharger le site.
+4. Montrer le pipeline rouge de la branche `essai-quality-gate`.
+5. Supprimer un pod du backend et montrer qu'il revient.
