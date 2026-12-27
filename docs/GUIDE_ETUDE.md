@@ -158,6 +158,33 @@ le `Jenkinsfile`. **SonarQube** lit le code sans l'exécuter et signale bugs, fa
 
 Les deux dernières étapes ne tournent que sur la branche `main`.
 
+### Les sept réponses SonarQube
+
+| Mesure | Avant (build 1) | Après (build 2) |
+|---|---|---|
+| Quality Gate | Passed | Passed |
+| Bugs | 0 | 0 |
+| Vulnérabilités | 12 | 0 |
+| Code smells | 0 | 0 |
+| Couverture | 64,3 % | 77,8 % |
+| Duplication | 0 % | 0 % |
+| Dette technique | 0 min | 0 min |
+
+SonarQube analyse seulement le backend. Le frontend est testé et construit, mais pas analysé.
+
+**Les 12 vulnérabilités avaient deux causes :**
+
+1. **CORS ouvert à tous (4).** `@CrossOrigin("*")` autorisait n'importe quel site à appeler l'API depuis le navigateur
+   d'un visiteur. Nous l'avons retiré : le site et l'API ont la même adresse grâce à nginx.
+2. **Entités exposées (8).** Les requêtes remplissaient directement les objets de la base. Un ajout contenant un `id`
+   existant écrasait l'enregistrement. Les requêtes passent maintenant par des **DTO**, de petits objets qui ne contiennent
+   que les champs autorisés, et l'`id` envoyé lors d'un ajout est ignoré.
+
+### Les conditions du Quality Gate « Sonar way »
+
+Elles portent sur le **nouveau code** : aucun nouveau problème, au moins 80 % de couverture, au plus 3 % de duplication
+et tous les points sensibles (*security hotspots*) relus.
+
 ### Questions possibles
 
 **Quelle est la différence entre Continuous Delivery et Continuous Deployment ?**
@@ -184,3 +211,21 @@ Le numéro du build désigne une version précise, à laquelle on peut revenir. 
 
 **Pourquoi le `Jenkinsfile` est-il dans Git ?**
 Le pipeline évolue avec le code, son historique est gardé et on peut le recréer sur un autre Jenkins.
+
+**Pourquoi le premier build a-t-il réussi le Quality Gate avec 12 vulnérabilités ?**
+Le Quality Gate juge le nouveau code. À la première analyse, il n'y a rien à comparer : aucune condition n'est vérifiée.
+Les problèmes existants restent visibles dans SonarQube, et c'est à nous de les corriger.
+
+**Pourquoi la couverture globale peut-elle rester sous 80 % ?**
+Le seuil de 80 % s'applique au nouveau code, pas à tout le projet. Le nouveau code du build 2 est couvert à 100 %.
+
+**Comment avez-vous prouvé que le Quality Gate bloque un mauvais code ?**
+Sur une branche d'essai, nous avons envoyé du code volontairement mauvais. SonarQube a trouvé 3 nouveaux problèmes,
+le Quality Gate est passé en échec et Jenkins a sauté les étapes Package, Images Docker et Docker Hub : rien n'a été publié.
+
+**Quelles sont les limites du Quality Gate ?**
+Nous en avons rencontré deux pendant l'essai :
+- SonarQube date chaque ligne par son commit. Notre premier mauvais commit datait d'avant l'analyse de référence de la
+  branche : il a été considéré comme de l'ancien code et n'a pas été bloqué. Le suivant, fait après, l'a été.
+- Les conditions de couverture et de duplication sont ignorées quand il y a moins de 20 nouvelles lignes à couvrir.
+  C'est la condition « aucun nouveau problème » qui a bloqué notre essai.

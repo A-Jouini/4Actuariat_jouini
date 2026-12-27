@@ -1,15 +1,27 @@
 # PROGRESS
 
-## Status (2026-12-26)
-Phases 1 to 3 done and merged into `main`. Phase 4 in progress on branch `phase-4-jenkins`.
+## Status (2026-12-27)
+Phases 1 to 4 done and merged into `main`, pushed to https://github.com/A-Jouini/4Actuariat_jouini (public).
+Waiting for the go-ahead before Phase 5.
 
-### Phase 4 so far
-- SonarQube 26.12.0.136340-community runs in the VM (infra/sonarqube), status UP on port 9000
-- Jenkins: 120 plugins installed from infra/jenkins/plugins.txt, configured by infra/jenkins/jenkins.yaml
-  (tools, SonarQube server, multibranch job `4Actuariat_jouini` that checks GitHub every 2 minutes)
-- Jenkinsfile syntax accepted by the Jenkins validator; the pipeline has never run yet
-- Waiting for the user: Jenkins first login, SonarQube password, token and webhook, GitHub repo, Docker Hub token
-- Credential IDs expected in Jenkins: `sonar-token` (secret text), `dockerhub` (username and token)
+### Phase 4 checks
+- A push to GitHub starts the pipeline by itself (Jenkins polls every 2 minutes)
+- Build 1 of `main`: all 9 stages green in about 13 minutes; build 2 (vulnerability fixes): green in about 9 minutes
+- Both images are on Docker Hub, tagged with the build number and `latest` (checked through the Docker Hub API)
+- SonarQube before -> after: vulnerabilities 12 -> 0, coverage 64.3% -> 77.8%; bugs, code smells, duplication and debt 0 both times
+- The first analysis checks no gate condition (no new code yet); build 2 checked them: 100% coverage on new code
+- Quality Gate proved on the throwaway branch `essai-quality-gate`: build 3 failed with 3 new issues, and Package, Images
+  Docker and Docker Hub were skipped. Build 2 had passed with bad code, because that commit was dated before the
+  branch's first analysis, so SonarQube treated it as old code
+- The "add must not overwrite" fix was also tried on real MySQL through nginx; test rows removed afterwards
+- SonarQube analyses the backend only; the frontend is tested and built but not analysed
+
+### Phase 4 notes
+- Jenkins credentials must be in the System store (`sonar-token`, `dockerhub`). They were first saved in the personal store,
+  which pipelines cannot read; a duplicate copy is still there and can be deleted.
+- SonarQube: `sonar.validateWebhooks.allowedAddresses` must contain 192.168.33.10 or the webhook is refused
+- Lost Jenkins password: infra/jenkins/reset_password.sh (tested on a throwaway Jenkins, then used for real)
+- Tokens expire after 30 days (created 2026-12-27). Revoke them at the end of the project.
 
 ### Phase 3 checks
 - Both images build in the VM; the backend runs as uid 10001
@@ -70,5 +82,4 @@ Phases 1 to 3 done and merged into `main`. Phase 4 in progress on branch `phase-
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
 ## Next step
-After the user's login steps: merge `phase-4-jenkins` into `main`, push, get a green pipeline, record the 7 Sonar
-answers before and after fixes, then prove on a throwaway branch that the Quality Gate stops the pipeline.
+Phase 5, Kubernetes: Minikube, manifests in `k8s/`, then a deploy stage in the Jenkinsfile.
