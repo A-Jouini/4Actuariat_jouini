@@ -55,6 +55,9 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 384Mi}
             limits: {cpu: "1", memory: 640Mi}
+          lifecycle:            # laisse le temps au Service d'oublier ce pod avant son arret
+            preStop:
+              sleep: {seconds: 10}
           startupProbe:         # Spring Boot demarre lentement : jusqu'a 5 minutes
             httpGet: {path: /actuator/health/liveness, port: http}
             periodSeconds: 5

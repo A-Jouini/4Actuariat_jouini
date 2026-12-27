@@ -22,7 +22,7 @@ public class ProjetDetailleController {
 
     @PutMapping("/update")
     public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetailleRequest request) {
-        return projetDetailleService.updateProjetDetaille(request.toEntity(request.id()));
+        return projetDetailleService.updateProjetDetaille(request.toEntity(request.requiredId()));
     }
 
     @DeleteMapping("/delete/{id}")

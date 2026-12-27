@@ -6,9 +6,37 @@ L'application (gestion d'entreprises, d'équipes et de projets) est fournie par 
 [Alaa-Rami/DevOps-AppGestionDesProjets](https://github.com/Alaa-Rami/DevOps-AppGestionDesProjets).
 Le travail de ce dépôt porte sur la chaîne d'intégration, de livraison et de supervision continues autour d'elle.
 
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+    dev[Commit] --> gh[GitHub]
+    gh -->|vérifié toutes les 2 min| j
+    subgraph vm [VM Ubuntu 192.168.33.10]
+        j[Jenkins<br>build et tests] --> s[SonarQube<br>Quality Gate]
+        s -->|accepté| d[Images Docker]
+        k[Kubernetes<br>frontend, 2 backends, MySQL]
+        p[Prometheus] --> g[Grafana]
+        p --> a[Alertmanager]
+        p -.->|mesures| j
+        p -.->|mesures| k
+    end
+    d --> h[Docker Hub]
+    h --> k
+```
+
+| Dossier | Contenu |
+|---|---|
+| `backend`, `frontend` | L'application, ses tests et ses `Dockerfile` |
+| `Jenkinsfile` | Les étapes du pipeline |
+| `k8s` | Les fichiers Kubernetes |
+| `infra` | La VM, Jenkins, SonarQube, l'accès au cluster et la supervision |
+| `docs` | Le guide d'étude, le TP Kubernetes et la liste des captures |
+
 ## Démarrer la machine virtuelle
 
-Prérequis : VirtualBox 7.2, Vagrant 2.4.9, Git.
+Prérequis : VirtualBox 7.2, Vagrant 2.4.9, Git, environ 13 Go de mémoire libre et 40 Go de disque.
+Sous Windows, cloner le dépôt dans un chemin court, par exemple `C:\devops`.
 
 ```powershell
 cd infra
@@ -117,4 +145,24 @@ bash /workspace/infra/stack.sh start monitoring
 `bash /workspace/infra/stack.sh start|stop <groupe>`, avec les groupes `app`, `ci`, `k8s` et `monitoring`.
 `status` affiche ce qui tourne et la mémoire libre. Ne pas lancer `app` et `k8s` ensemble : c'est la même application.
 
-L'avancement détaillé est dans [PROGRESS.md](PROGRESS.md), les explications dans [docs/GUIDE_ETUDE.md](docs/GUIDE_ETUDE.md).
+## Emails
+
+Jenkins envoie un email à la fin de chaque pipeline, réussi ou non. L'adresse sert d'expéditeur et de destinataire.
+Dans les identifiants System, ajouter `smtp` (Username with password) : l'adresse Gmail et un **mot de passe d'application**
+Google, jamais le mot de passe du compte. Pour un autre fournisseur, changer le serveur dans `infra/jenkins/jenkins.yaml`.
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| Une page ne répond pas | `bash /workspace/infra/stack.sh status`, puis démarrer le groupe concerné |
+| Après un redémarrage du PC | `vagrant up`, puis `start ci`, `start k8s` et `start monitoring` |
+| Le pipeline échoue avec « Could not find credentials » | L'identifiant manque, ou il est dans l'espace personnel au lieu de **System** |
+| Le pipeline attend au Quality Gate | Vérifier le webhook de SonarQube et l'adresse autorisée |
+| Un pod ne démarre pas | `kubectl -n devops describe pod <nom>` puis `kubectl -n devops logs <nom>` |
+| « Deploy Kubernetes » échoue avec « Unauthorized » | Le cluster a été recréé : remplacer le fichier `kubeconfig` dans Jenkins |
+| L'alerte processeur part pendant un build | Normal : un build utilise beaucoup de processeur |
+| Mémoire insuffisante | Arrêter un groupe : `bash /workspace/infra/stack.sh stop monitoring` |
+
+L'avancement détaillé est dans [PROGRESS.md](PROGRESS.md), les explications dans [docs/GUIDE_ETUDE.md](docs/GUIDE_ETUDE.md),
+le TP dans [docs/TP_KUBERNETES.md](docs/TP_KUBERNETES.md) et les captures dans [docs/CAPTURES.md](docs/CAPTURES.md).
