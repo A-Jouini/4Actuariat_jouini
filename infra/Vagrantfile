@@ -4,10 +4,12 @@
 # Reglages possibles avant "vagrant up" (PowerShell) :
 #   $env:VM_RAM = "6144"    memoire en Mo   (defaut 10240)
 #   $env:VM_CPUS = "2"      processeurs     (defaut 4)
+#   $env:VM_NAME = "essai"  nom dans VirtualBox (defaut devops-jouini)
 #   $env:VM_DISK = "80GB"   disque maximal  (defaut 64GB, taille de la box ; ne peut pas etre reduit)
 
 VM_RAM  = Integer(ENV.fetch("VM_RAM", "10240"))
 VM_CPUS = Integer(ENV.fetch("VM_CPUS", "4"))
+VM_NAME = ENV.fetch("VM_NAME", "devops-jouini")
 VM_DISK = ENV.fetch("VM_DISK", "64GB")
 
 Vagrant.configure("2") do |config|
@@ -26,7 +28,7 @@ Vagrant.configure("2") do |config|
   config.vm.synced_folder "..", "/workspace"
 
   config.vm.provider "virtualbox" do |vb|
-    vb.name = "devops-jouini"
+    vb.name = VM_NAME
     vb.memory = VM_RAM
     # Un processeur de plus que ceux utilises par Linux : il reste libre pour les minuteries
     # de VirtualBox. Sans lui, la VM se fige plusieurs minutes quand l'hyperviseur Windows est
