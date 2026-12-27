@@ -1,0 +1,37 @@
+# Configuration de Jenkins sous forme de code (plugin Configuration as Code).
+# Aucun secret ici : les jetons sont saisis dans l'interface de Jenkins.
+unclassified:
+  location:
+    url: "http://192.168.33.10:8080/"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "sonarqube"
+        serverUrl: "http://192.168.33.10:9000"
+        credentialsId: "sonar-token"
+tool:
+  jdk:
+    installations:
+      - name: "jdk21"
+        home: "/usr/lib/jvm/java-21-openjdk-amd64"
+  maven:
+    installations:
+      - name: "maven3"
+        home: "/opt/maven"
+jobs:
+  - script: >
+      multibranchPipelineJob('4Actuariat_jouini') {
+        description('Chaine CI/CD du projet DevOps')
+        branchSources {
+          git {
+            id('github')
+            remote('https://github.com/A-Jouini/4Actuariat_jouini.git')
+          }
+        }
+        triggers {
+          periodicFolderTrigger { interval('2m') }
+        }
+        orphanedItemStrategy {
+          discardOldItems { numToKeep(5) }
+        }
+      }

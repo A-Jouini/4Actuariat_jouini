@@ -18,7 +18,8 @@ vagrant up
 Jenkins répond ensuite sur http://192.168.33.10:8080.
 Pour un PC avec moins de mémoire : `$env:VM_RAM = "6144"` avant `vagrant up`.
 
-**Garder le PC branché sur secteur** : sur batterie, nous avons observé des blocages de la VM de plusieurs minutes.
+Si la VM se fige plusieurs minutes, vérifier que `nproc` affiche un processeur de moins que ceux donnés à la VM :
+le dernier est réservé à VirtualBox pour contourner un [bug connu](https://github.com/VirtualBox/virtualbox/issues/1003).
 
 ## Lancer l'application avec Docker Compose
 

@@ -23,6 +23,21 @@ fetch() { curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused "$1" -o "$2";
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
+# --- Processeur reserve aux minuteries de VirtualBox (voir Vagrantfile) ------
+# VM_CPUS est transmis par Vagrant. Linux n'utilise que les VM_CPUS premiers processeurs.
+if [[ -n ${VM_CPUS:-} ]]; then
+  log "Processeurs utilises par Linux : $VM_CPUS"
+  cfg=/etc/default/grub.d/99-devops-cpus.cfg
+  line="GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT nr_cpus=$VM_CPUS\""
+  if [[ $(cat "$cfg" 2>/dev/null) != "$line" ]]; then
+    mkdir -p "$(dirname "$cfg")"
+    echo "$line" > "$cfg"
+    update-grub                      # effet permanent, au prochain demarrage
+  fi
+  online="/sys/devices/system/cpu/cpu$VM_CPUS/online"
+  if [[ -e $online && $(cat "$online") == 1 ]]; then echo 0 > "$online"; fi   # effet immediat
+fi
+
 # --- Disque : la racine utilise tout l'espace disponible -------------------
 log "Disque"
 root_dev=$(findmnt -no SOURCE /)
