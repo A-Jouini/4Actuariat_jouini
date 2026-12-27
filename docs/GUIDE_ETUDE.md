@@ -297,3 +297,61 @@ Non. base64 est un encodage que tout le monde peut inverser, pas un chiffrement.
 **Jenkins est-il administrateur du cluster ?**
 Non. Il utilise un compte de service limité au namespace `devops` : il peut déployer, mais pas supprimer de pods
 ni lire les secrets des autres namespaces. C'est le principe du moindre privilège.
+
+## Phase 6 : la supervision continue
+
+| Outil | Rôle |
+|---|---|
+| Node Exporter | Publie les mesures de la VM (processeur, mémoire, disque) |
+| Prometheus | Va chercher les mesures toutes les 15 secondes, les conserve et évalue les règles d'alerte |
+| Grafana | Affiche les mesures dans un tableau de bord |
+| Alertmanager | Reçoit les alertes de Prometheus, les regroupe et choisit à qui les envoyer |
+
+### Les trois niveaux surveillés
+
+| Niveau | Cible Prometheus | Exemple de requête PromQL |
+|---|---|---|
+| Infrastructure | `vm` (Node Exporter, port 9100) | `100 * (1 - avg(rate(node_cpu_seconds_total{job="vm", mode="idle"}[1m])))` |
+| Chaîne CI/CD | `jenkins` (`/prometheus/`) | `default_jenkins_builds_total_build_count_total` |
+| Application | `spring` (`/actuator/prometheus`) | `sum by (instance) (rate(http_server_requests_seconds_count{job="spring"}[1m]))` |
+
+1. La première donne le pourcentage de processeur utilisé : 100 % moins le temps passé à ne rien faire (`idle`).
+2. La deuxième donne le nombre de builds de chaque branche.
+3. La troisième donne le nombre de demandes HTTP par seconde, pour chaque pod.
+
+### Les alertes
+
+| Alerte | Condition |
+|---|---|
+| `CpuVmElevee` | Processeur de la VM au-dessus de 80 % pendant 2 minutes |
+| `JenkinsSansExecuteur` | Aucun exécuteur Jenkins libre pendant 5 minutes |
+| `SpringErreurs5xx` | Plus de 5 % de réponses en erreur 5xx, calculé sur 5 minutes |
+
+Une alerte passe par trois états : *inactive*, puis *pending* (la condition est vraie, mais pas depuis assez longtemps),
+puis *firing* (envoyée à Alertmanager). Pour déclencher la première exprès, dans la VM :
+
+```bash
+for i in 1 2 3 4; do nice -n 19 timeout 240 yes > /dev/null & done
+```
+
+### Questions possibles
+
+**Prometheus fonctionne en « pull ». Qu'est-ce que cela veut dire ?**
+C'est Prometheus qui va lire les mesures de chaque cible. Une cible qui ne répond plus apparaît tout de suite `DOWN`.
+
+**Quelle est la différence entre Prometheus et Grafana ?**
+Prometheus collecte et stocke les mesures. Grafana les affiche, mais ne stocke pas de mesures.
+
+**Pourquoi utiliser `rate()` ?**
+Un compteur ne fait qu'augmenter : 1 000 demandes depuis le démarrage dit peu de chose. `rate()` calcule la vitesse
+par seconde sur une période récente.
+
+**Pourquoi attendre 2 minutes avant d'alerter ?**
+Un pic court est normal, par exemple pendant un build. L'alerte ne part que si la situation dure.
+
+**Il y a deux pods Spring. Pourquoi ne pas lire les mesures sur le port 30081 ?**
+Chaque lecture tomberait sur l'un ou l'autre pod et les compteurs feraient des sauts. Prometheus demande donc la liste
+des pods à Kubernetes et lit chaque pod séparément, avec un compte qui a seulement le droit de lire.
+
+**Comment le tableau de bord Grafana est-il créé ?**
+À partir d'un fichier JSON du dépôt (*provisioning*). Il réapparaît donc à l'identique sur une nouvelle installation.

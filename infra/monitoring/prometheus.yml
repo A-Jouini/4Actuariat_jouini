@@ -1,0 +1,52 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [alerts.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [localhost:9093]
+
+scrape_configs:
+  # Niveau 1 : la machine virtuelle
+  - job_name: vm
+    static_configs:
+      - targets: [localhost:9100]
+        labels: {instance: devops-vm}
+
+  # Niveau 2 : Jenkins (plugin Prometheus)
+  - job_name: jenkins
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: [localhost:8080]
+        labels: {instance: jenkins}
+
+  # Niveau 3 : chaque pod Spring, un par un.
+  # Passer par le NodePort donnerait les compteurs d'un pod au hasard a chaque collecte.
+  # Prometheus demande donc la liste des pods a Kubernetes et lit chacun a travers l'API du cluster.
+  - job_name: spring
+    scheme: https
+    authorization: {credentials_file: /etc/prometheus/k8s/token}
+    tls_config: {ca_file: /etc/prometheus/k8s/ca.crt}
+    kubernetes_sd_configs:
+      - role: pod
+        api_server: https://192.168.49.2:8443
+        authorization: {credentials_file: /etc/prometheus/k8s/token}
+        tls_config: {ca_file: /etc/prometheus/k8s/ca.crt}
+        namespaces: {names: [devops]}
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_container_port_name]
+        regex: spring;http
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: __metrics_path__
+        replacement: /api/v1/namespaces/devops/pods/${1}:8080/proxy/actuator/prometheus
+      - target_label: __address__
+        replacement: 192.168.49.2:8443
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: instance

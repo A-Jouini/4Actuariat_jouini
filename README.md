@@ -64,10 +64,57 @@ sudo bash /workspace/infra/jenkins/setup_jenkins.sh   # la première fois : plug
 4. **SonarQube**, Administration → Configuration → Webhooks : créer `http://192.168.33.10:8080/sonarqube-webhook/`.
 5. **Jenkins**, [identifiants System](http://192.168.33.10:8080/manage/credentials/store/system/domain/_/) :
    ajouter `sonar-token` (Secret text) et `dockerhub` (Username with password, avec un jeton Docker Hub).
+   Le fichier `kubeconfig` est expliqué plus bas, dans « Déployer sur Kubernetes ».
    Le pipeline ne voit pas les identifiants personnels d'un utilisateur.
 
 Ensuite, chaque commit envoyé sur GitHub lance le pipeline en 2 minutes au plus.
 
 Mot de passe Jenkins perdu : `sudo bash /workspace/infra/jenkins/reset_password.sh`
+
+## Déployer sur Kubernetes
+
+Dans la VM :
+
+```bash
+bash /workspace/infra/stack.sh start k8s
+```
+
+Cette commande crée ou redémarre le cluster Minikube, puis écrit `~/k8s-access/jenkins-kubeconfig.yaml`.
+La première fois, ajouter ce fichier dans les [identifiants System](http://192.168.33.10:8080/manage/credentials/store/system/domain/_/)
+de Jenkins : type **Secret file**, ID `kubeconfig`. Si le cluster est supprimé puis recréé, il faut remplacer ce fichier.
+
+Ensuite, chaque commit validé sur `main` est déployé automatiquement.
+
+| Service | Adresse |
+|---|---|
+| Site web | http://192.168.33.10:30080 |
+| API du backend | http://192.168.33.10:30081 |
+
+Le premier démarrage de MySQL prend plusieurs minutes. État des pods : `kubectl -n devops get pods`.
+
+Les valeurs des fichiers `Secret` (`root123`, `spring123`) sont des valeurs de TP, sans usage réel.
+**base64 est un encodage, pas un chiffrement** : n'importe qui peut les lire.
+
+## Surveiller avec Prometheus et Grafana
+
+Démarrer d'abord le cluster (`start k8s`), puis, dans la VM :
+
+```bash
+cd /workspace/infra/monitoring
+cp .env.example .env      # la première fois, puis choisir le mot de passe de Grafana
+bash /workspace/infra/stack.sh start monitoring
+```
+
+| Service | Adresse |
+|---|---|
+| Grafana (compte `admin`) | http://192.168.33.10:3000/d/devops |
+| Prometheus | http://192.168.33.10:9090/targets |
+| Alertmanager | http://192.168.33.10:9093 |
+| Node Exporter | http://192.168.33.10:9100/metrics |
+
+## Démarrer seulement une partie (peu de mémoire)
+
+`bash /workspace/infra/stack.sh start|stop <groupe>`, avec les groupes `app`, `ci`, `k8s` et `monitoring`.
+`status` affiche ce qui tourne et la mémoire libre. Ne pas lancer `app` et `k8s` ensemble : c'est la même application.
 
 L'avancement détaillé est dans [PROGRESS.md](PROGRESS.md), les explications dans [docs/GUIDE_ETUDE.md](docs/GUIDE_ETUDE.md).

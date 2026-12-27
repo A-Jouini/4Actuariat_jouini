@@ -1,0 +1,24 @@
+groups:
+  - name: devops
+    rules:
+      - alert: CpuVmElevee
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{job="vm", mode="idle"}[1m]))) > 80
+        for: 2m
+        labels: {severity: warning, niveau: vm}
+        annotations:
+          summary: "Processeur de la VM a {{ $value | printf \"%.0f\" }} % depuis 2 minutes"
+
+      - alert: JenkinsSansExecuteur
+        expr: jenkins_executor_free_value{job="jenkins"} == 0
+        for: 5m
+        labels: {severity: warning, niveau: jenkins}
+        annotations:
+          summary: "Aucun executeur Jenkins libre depuis 5 minutes : les builds attendent"
+
+      - alert: SpringErreurs5xx
+        expr: |
+          100 * sum(rate(http_server_requests_seconds_count{job="spring", uri!~"/actuator.*", status=~"5.."}[5m]))
+              / sum(rate(http_server_requests_seconds_count{job="spring", uri!~"/actuator.*"}[5m])) > 5
+        labels: {severity: critical, niveau: spring}
+        annotations:
+          summary: "{{ $value | printf \"%.0f\" }} % des demandes au backend echouent sur 5 minutes"
