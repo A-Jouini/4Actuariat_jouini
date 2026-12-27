@@ -1,5 +1,6 @@
-// Chaine CI/CD : GitHub -> tests -> SonarQube -> images Docker -> Docker Hub
-// Identifiants a creer dans Jenkins : sonar-token (texte secret), dockerhub (utilisateur + jeton)
+// Chaine CI/CD : GitHub -> tests -> SonarQube -> images Docker -> Docker Hub -> Kubernetes
+// Identifiants a creer dans Jenkins : sonar-token (texte secret), dockerhub (utilisateur + jeton),
+// kubeconfig (fichier secret cree par infra/k8s/setup_k8s.sh)
 pipeline {
     agent any
 
@@ -119,6 +120,30 @@ pipeline {
             }
             post {
                 always { sh 'docker logout || true; rm -rf "$DOCKER_CONFIG"' }
+            }
+        }
+
+        stage('Deploy Kubernetes') {
+            when { branch 'main' }
+            steps {
+                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+                    // Chaque build deploie ses propres images : le numero du build remplace latest
+                    sh '''
+                        for app in mysql spring frontend; do
+                            sed "s|\\(image: ${IMAGE}_[a-z]*\\):latest|\\1:$BUILD_NUMBER|" k8s/$app-deployment.yaml | kubectl apply -f -
+                        done
+                        kubectl rollout status deployment/mysql --timeout=600s
+                        kubectl rollout status deployment/spring --timeout=420s
+                        kubectl rollout status deployment/frontend --timeout=120s
+                    '''
+                }
+            }
+            post {
+                always {
+                    withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+                        sh 'kubectl get deployments,pods -o wide'
+                    }
+                }
             }
         }
     }

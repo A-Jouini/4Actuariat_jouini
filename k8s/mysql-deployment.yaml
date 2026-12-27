@@ -70,12 +70,12 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 512Mi}
             limits: {cpu: "1", memory: 768Mi}
-          startupProbe:         # laisse 5 minutes a la premiere initialisation
+          startupProbe:         # laisse 10 minutes a la premiere initialisation
             exec: &ping
               command: [sh, -c, 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$MYSQL_USER" -e "SELECT 1" "$MYSQL_DATABASE"']
             periodSeconds: 5
             timeoutSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 120
           readinessProbe:
             exec: *ping
             periodSeconds: 10
