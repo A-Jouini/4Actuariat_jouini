@@ -19,4 +19,24 @@ public class CodeVolontairementMauvais {
     public boolean memeNom(String premier, String second) {
         return premier == second;
     }
+
+    public String statut(String code, int valeur) {
+        if (code == "ok") {
+            return "valide";
+        }
+        if (valeur > 10 || valeur > 10) {
+            return "grand";
+        }
+        return "autre";
+    }
+
+    public int compter(String[] mots) {
+        int total = 0;
+        for (String mot : mots) {
+            if (mot == "erreur") {
+                total++;
+            }
+        }
+        return total;
+    }
 }
