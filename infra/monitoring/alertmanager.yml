@@ -1,0 +1,10 @@
+# Regroupe les alertes et choisit a qui les envoyer. Pour l'instant, elles s'affichent sur le port 9093.
+route:
+  receiver: equipe
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: equipe
