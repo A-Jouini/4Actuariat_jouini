@@ -1,9 +1,8 @@
 # PROGRESS
 
 ## Status (2026-12-27)
-Phases 1 to 4 done, on `main` and pushed to https://github.com/A-Jouini/4Actuariat_jouini (public).
-Phases 5 and 6 built and tested on branches `phase-5-kubernetes` and `phase-6-monitoring`.
-Left for Phase 5: the Jenkins secret file `kubeconfig` (user), then a pipeline that deploys by itself.
+Phases 1 to 6 done, on `main` and pushed to https://github.com/A-Jouini/4Actuariat_jouini (public).
+Left: Phase 7 (notifications) and Phase 8 (final deliverables).
 
 ### Phase 5 checks
 - Kubernetes 1.37.0 (newest that Minikube 1.39 supports; 1.38 only gave a warning), 3 GB, static IP 192.168.49.2
@@ -11,13 +10,16 @@ Left for Phase 5: the Jenkins secret file `kubeconfig` (user), then a pipeline t
 - From Windows: site on 30080, deep link and API on 30081 all return 200
 - Data created through the site is still there after deleting the MySQL pod (back in 8 s)
 - Deleting a backend pod: replaced within 5 s, and 100 requests out of 100 succeeded meanwhile
+- Automatic deployment: pipeline 4 (12 min 48 s, 10 stages green) replaced version 3 with version 4 by itself, data intact
 - The first MySQL start took over 3 minutes, so its startup probe allows 10
 
 ### Phase 6 checks
 - All 4 targets UP: VM, Jenkins and each of the 2 Spring pods
 - Every dashboard query returns data; Grafana loads the dashboard and data source from the repo
 - CPU alert triggered on purpose: inactive -> pending (15:32:28) -> firing (15:34:30), received by Alertmanager
-- The Jenkins and 5xx alerts are loaded and valid, but have not been triggered
+- 5xx alert triggered with 50 real errors (update sent without an id): received by Alertmanager within 30 s
+- The Jenkins executor alert is loaded and valid, but has not been triggered
+- Prometheus found the new pods by itself after the rollout; the whole Grafana dashboard was checked in the browser
 - Alertmanager shows alerts on port 9093 only; sending emails belongs to Phase 7
 - Memory with everything running: about 4.6 GB still available out of 9.7 (no pipeline running)
 - Grafana password: random, in the untracked infra/monitoring/.env
@@ -100,5 +102,6 @@ Left for Phase 5: the Jenkins secret file `kubeconfig` (user), then a pipeline t
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
 ## Next step
-Add the `kubeconfig` secret file in Jenkins, merge phases 5 and 6 into `main`, push, and check that the new build
-number is deployed by itself. Then Phase 7 (notifications).
+Final pass: fix the 500 on an update without an id, emails on success/failure (SMTP login needed from the user), PetClinic job,
+Kubernetes workshop sheet, `docs/CAPTURES.md`, final README and guide, rebuild test, then token revocation.
+For the rebuild test, prefer a second temporary VM: destroying this one would lose the Jenkins and SonarQube history.
