@@ -108,7 +108,12 @@ Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Mi
 - PetClinic job and email server settings validated on a temporary Jenkins, then applied to the real one. PetClinic has not been run yet
 - Every command of `docs/TP_KUBERNETES.md` tested, then the `tp` namespace removed. Aziz still has to do it and write the answers
 
+- Rebuild test (second VM, public repo, 2026-12-27): `vagrant up` took 8 min, every service and page worked, test record saved.
+  Not a clean pass the first time: Kubernetes took 33 min because the PC slept for 24 min, and the backend exceeded
+  the 10 min default limit (it became ready about 4 min later). Limits raised: `progressDeadlineSeconds` 1200, pipeline wait 900 s.
+  Repeated with the images deleted: whole app ready in 1 min 53 s (so the new limits were not needed that time)
+
 ## Next step
-Rebuild test running in a second VM (`devops-essai`, clone in `C:/devops-essai`, main VM switched off meanwhile).
-Afterwards: delete that VM and clone, start the main VM, then `start ci`, `start k8s`, `start monitoring`.
-Then: `smtp` credential from the user, email step in the Jenkinsfile, missing screenshots, final secret scan, token revocation.
+`smtp` credential from the user, then the email step in the Jenkinsfile, missing screenshots (`docs/CAPTURES.md`),
+PetClinic run and Kubernetes workshop by Aziz, final secret scan, token revocation.
+The clone `C:/devops-essai` (rebuild test) is left for the user to delete.

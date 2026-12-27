@@ -374,8 +374,9 @@ Il ne sert qu'à envoyer des emails et peut être révoqué seul. Le vrai mot de
 
 ## Avant la validation
 
-1. Démarrer la VM (`vagrant up`), puis les groupes `ci`, `k8s` et `monitoring`. Prévoir 15 minutes.
-2. Vérifier que toutes les cibles sont UP dans Prometheus.
-3. Démonstration : modifier un texte du site, faire un commit, suivre le pipeline (environ 13 minutes), puis recharger le site.
-4. Montrer le pipeline rouge de la branche `essai-quality-gate`.
-5. Supprimer un pod du backend et montrer qu'il revient.
+1. Brancher le PC et désactiver sa mise en veille : la VM s'arrête quand le PC dort.
+2. Démarrer la VM (`vagrant up`), puis les groupes `ci`, `k8s` et `monitoring`. Prévoir 15 minutes.
+3. Vérifier que toutes les cibles sont UP dans Prometheus.
+4. Démonstration : modifier un texte du site, faire un commit, suivre le pipeline (environ 13 minutes), puis recharger le site.
+5. Montrer le pipeline rouge de la branche `essai-quality-gate`.
+6. Supprimer un pod du backend et montrer qu'il revient.
