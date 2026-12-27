@@ -136,3 +136,51 @@ Dans le fichier `.env`, ignoré par Git. Seul le modèle `.env.example` est publ
 
 **Pourquoi le backend ne tourne-t-il pas en `root` ?**
 Si un attaquant prend le contrôle de l'application, il a moins de droits.
+
+## Phase 4 : Jenkins, SonarQube et Docker Hub
+
+**Jenkins** est le chef d'orchestre. Il surveille GitHub et, à chaque commit, exécute les étapes décrites dans
+le `Jenkinsfile`. **SonarQube** lit le code sans l'exécuter et signale bugs, failles et code difficile à maintenir.
+
+### Les étapes du pipeline
+
+| Étape | Ce qu'elle fait |
+|---|---|
+| Checkout | Récupère le code depuis GitHub |
+| Build | Compile le backend avec Maven |
+| Tests + JaCoCo | Lance les tests du backend et mesure la couverture |
+| Frontend | Installe, teste et construit le site Angular |
+| SonarQube | Envoie le code et la couverture à SonarQube |
+| Quality Gate | Attend le verdict ; s'il est mauvais, le pipeline s'arrête ici |
+| Package | Crée le livrable `.jar` et l'archive dans Jenkins |
+| Images Docker | Construit les deux images, avec le numéro du build et `latest` |
+| Docker Hub | Publie les deux images |
+
+Les deux dernières étapes ne tournent que sur la branche `main`.
+
+### Questions possibles
+
+**Quelle est la différence entre Continuous Delivery et Continuous Deployment ?**
+Avec la livraison continue (Delivery), le livrable validé est prêt à être déployé, mais une personne décide du moment.
+Avec le déploiement continu (Deployment), il est mis en service automatiquement.
+
+**Qu'est-ce qu'un Quality Gate ?**
+Une liste de conditions que le code doit respecter. SonarQube calcule le résultat, puis prévient Jenkins
+par un **webhook** (un appel HTTP automatique). Si une condition échoue, rien n'est publié.
+
+**Comment Jenkins sait-il qu'il y a un nouveau commit ?**
+Il interroge GitHub toutes les 2 minutes. GitHub ne peut pas appeler notre VM, car elle n'est pas visible depuis Internet.
+
+**Où sont les jetons de SonarQube et de Docker Hub ?**
+Dans les *credentials* de Jenkins, chiffrés. Le `Jenkinsfile` ne contient que leur identifiant (`sonar-token`, `dockerhub`)
+et Jenkins masque leur valeur dans les journaux. Il faut les ranger dans l'espace **System** :
+le pipeline ne lit pas l'espace personnel d'un utilisateur.
+
+**Pourquoi un jeton et non le mot de passe du compte ?**
+Un jeton a des droits limités et une date d'expiration, et on peut le révoquer sans changer le mot de passe.
+
+**Pourquoi publier deux étiquettes (tags) par image ?**
+Le numéro du build désigne une version précise, à laquelle on peut revenir. `latest` désigne la plus récente et change à chaque build.
+
+**Pourquoi le `Jenkinsfile` est-il dans Git ?**
+Le pipeline évolue avec le code, son historique est gardé et on peut le recréer sur un autre Jenkins.

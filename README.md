@@ -41,4 +41,33 @@ bash infra/stack.sh start app
 `bash infra/stack.sh stop app` arrête tout sans perdre les données. `docker compose down -v` les supprime.
 Si le démarrage échoue avec « condition "service_healthy" not met », relancer la commande `start`.
 
+## Lancer la chaîne CI/CD (Jenkins et SonarQube)
+
+Dans la VM :
+
+```bash
+bash /workspace/infra/stack.sh start ci
+sudo bash /workspace/infra/jenkins/setup_jenkins.sh   # la première fois : plugins et configuration
+```
+
+| Service | Adresse |
+|---|---|
+| Jenkins | http://192.168.33.10:8080 |
+| SonarQube | http://192.168.33.10:9000 |
+
+À faire une seule fois, à la main, car ces étapes contiennent des secrets :
+
+1. **Jenkins** : créer le compte administrateur.
+2. **SonarQube** : changer le mot de passe `admin`.
+3. **SonarQube**, Administration → Configuration → General Settings → Security → Webhooks : ajouter `192.168.33.10`
+   aux adresses autorisées et enregistrer. Sinon, SonarQube refuse un webhook vers une adresse privée.
+4. **SonarQube**, Administration → Configuration → Webhooks : créer `http://192.168.33.10:8080/sonarqube-webhook/`.
+5. **Jenkins**, [identifiants System](http://192.168.33.10:8080/manage/credentials/store/system/domain/_/) :
+   ajouter `sonar-token` (Secret text) et `dockerhub` (Username with password, avec un jeton Docker Hub).
+   Le pipeline ne voit pas les identifiants personnels d'un utilisateur.
+
+Ensuite, chaque commit envoyé sur GitHub lance le pipeline en 2 minutes au plus.
+
+Mot de passe Jenkins perdu : `sudo bash /workspace/infra/jenkins/reset_password.sh`
+
 L'avancement détaillé est dans [PROGRESS.md](PROGRESS.md), les explications dans [docs/GUIDE_ETUDE.md](docs/GUIDE_ETUDE.md).
