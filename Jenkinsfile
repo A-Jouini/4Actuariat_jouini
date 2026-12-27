@@ -133,7 +133,7 @@ pipeline {
                             sed "s|\\(image: ${IMAGE}_[a-z]*\\):latest|\\1:$BUILD_NUMBER|" k8s/$app-deployment.yaml | kubectl apply -f -
                         done
                         kubectl rollout status deployment/mysql --timeout=600s
-                        kubectl rollout status deployment/spring --timeout=420s
+                        kubectl rollout status deployment/spring --timeout=900s
                         kubectl rollout status deployment/frontend --timeout=120s
                     '''
                 }

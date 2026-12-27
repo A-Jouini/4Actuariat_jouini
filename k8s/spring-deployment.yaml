@@ -24,6 +24,8 @@ metadata:
   name: spring
   namespace: devops
 spec:
+  # Premiere installation : telecharger et demarrer MySQL puis Spring peut depasser les 10 min par defaut
+  progressDeadlineSeconds: 1200
   replicas: 2
   strategy:
     rollingUpdate:
