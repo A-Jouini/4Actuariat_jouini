@@ -25,6 +25,9 @@ spec:
           resources:
             requests: {cpu: 20m, memory: 32Mi}
             limits: {cpu: 500m, memory: 128Mi}
+          lifecycle:            # laisse le temps au Service d'oublier ce pod avant son arret
+            preStop:
+              sleep: {seconds: 10}
           readinessProbe:
             httpGet: {path: /, port: http}
             periodSeconds: 5
