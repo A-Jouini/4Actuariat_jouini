@@ -229,3 +229,71 @@ Nous en avons rencontré deux pendant l'essai :
   branche : il a été considéré comme de l'ancien code et n'a pas été bloqué. Le suivant, fait après, l'a été.
 - Les conditions de couverture et de duplication sont ignorées quand il y a moins de 20 nouvelles lignes à couvrir.
   C'est la condition « aucun nouveau problème » qui a bloqué notre essai.
+
+## Phase 5 : Kubernetes
+
+**Kubernetes fait tourner des conteneurs et les maintient dans l'état demandé.** On décrit ce que l'on veut
+(« deux copies du backend ») dans des fichiers YAML ; Kubernetes s'en occupe, y compris après une panne.
+**Minikube** crée un petit cluster d'une seule machine, ici dans un conteneur Docker de la VM.
+
+| Objet | Rôle dans le projet |
+|---|---|
+| Pod | La plus petite unité : un ou plusieurs conteneurs. Il est jetable |
+| Deployment | Garde le nombre de pods demandé et gère les mises à jour |
+| Service | Une adresse stable devant des pods qui changent |
+| ConfigMap | La configuration non secrète (adresse de la base) |
+| Secret | Les identifiants |
+| PersistentVolume (PV) | L'espace de stockage, ici `/data/mysql` |
+| PersistentVolumeClaim (PVC) | La demande de stockage faite par MySQL |
+| Namespace | Un espace séparé dans le cluster, ici `devops` |
+
+Chemin d'une demande : navigateur → `192.168.33.10:30080` → pod frontend → `spring-service` → un des deux pods Spring
+→ `mysql-service` → MySQL.
+
+### Le déploiement continu
+
+L'étape **Deploy Kubernetes** remplace `latest` par le numéro du build, applique les fichiers, puis attend avec
+`kubectl rollout status` que les nouveaux pods soient prêts. S'ils ne le sont pas à temps, le pipeline échoue.
+
+### Commandes utiles
+
+| Commande | Effet |
+|---|---|
+| `kubectl -n devops get pods` | Liste les pods |
+| `kubectl -n devops describe pod <nom>` | Détails et événements d'un pod |
+| `kubectl -n devops logs <nom>` | Journal d'un pod |
+| `kubectl -n devops rollout undo deployment/spring` | Revient à la version précédente |
+
+### Questions possibles
+
+**Quelle est la différence entre ClusterIP et NodePort ?**
+ClusterIP n'est joignable que dans le cluster : c'est le choix pour MySQL. NodePort ouvre un port vers l'extérieur :
+30080 pour le site et 30081 pour l'API.
+
+**Que se passe-t-il si un pod du backend est supprimé ?**
+Le Deployment constate qu'il en manque un et le recrée. Pendant ce temps, l'autre pod répond.
+
+**Pourquoi les données survivent-elles à la suppression du pod MySQL ?**
+Elles sont dans le PersistentVolume, pas dans le pod. Le nouveau pod retrouve le même volume.
+
+**Pourquoi la même `storageClassName` sur le PV et le PVC ?**
+C'est ce qui les associe. Sans `manual` des deux côtés, Minikube créerait automatiquement un autre volume.
+
+**Pourquoi la stratégie `Recreate` pour MySQL ?**
+Deux serveurs MySQL ne doivent pas écrire dans les mêmes fichiers. L'ancien pod est arrêté avant de démarrer le nouveau.
+Le backend utilise au contraire une mise à jour progressive (*rolling update*), sans coupure.
+
+**À quoi servent les trois sondes (probes) ?**
+`startupProbe` laisse le temps de démarrer. `readinessProbe` décide si le pod reçoit des demandes.
+`livenessProbe` redémarre le conteneur s'il ne répond plus.
+
+**Quelle est la différence entre `requests` et `limits` ?**
+`requests` est la ressource réservée au pod, `limits` le maximum qu'il peut utiliser.
+
+**Les Secrets Kubernetes sont-ils chiffrés ?**
+Non. base64 est un encodage que tout le monde peut inverser, pas un chiffrement. Les valeurs de ce projet
+(`root123`, `spring123`) sont des valeurs de TP. En entreprise, on ne les mettrait pas dans Git.
+
+**Jenkins est-il administrateur du cluster ?**
+Non. Il utilise un compte de service limité au namespace `devops` : il peut déployer, mais pas supprimer de pods
+ni lire les secrets des autres namespaces. C'est le principe du moindre privilège.
