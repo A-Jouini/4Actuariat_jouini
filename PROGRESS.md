@@ -1,15 +1,47 @@
 # PROGRESS
 
-## Status (2026-12-26)
-Phases 1 to 3 done and merged into `main`. Phase 4 in progress on branch `phase-4-jenkins`.
+## Status (2026-12-27)
+Phases 1 to 6 done, on `main` and pushed to https://github.com/A-Jouini/4Actuariat_jouini (public).
+Left: Phase 7 (notifications) and Phase 8 (final deliverables).
 
-### Phase 4 so far
-- SonarQube 26.12.0.136340-community runs in the VM (infra/sonarqube), status UP on port 9000
-- Jenkins: 120 plugins installed from infra/jenkins/plugins.txt, configured by infra/jenkins/jenkins.yaml
-  (tools, SonarQube server, multibranch job `4Actuariat_jouini` that checks GitHub every 2 minutes)
-- Jenkinsfile syntax accepted by the Jenkins validator; the pipeline has never run yet
-- Waiting for the user: Jenkins first login, SonarQube password, token and webhook, GitHub repo, Docker Hub token
-- Credential IDs expected in Jenkins: `sonar-token` (secret text), `dockerhub` (username and token)
+### Phase 5 checks
+- Kubernetes 1.37.0 (newest that Minikube 1.39 supports; 1.38 only gave a warning), 3 GB, static IP 192.168.49.2
+- Deployed build 3 with Jenkins's own limited account; it cannot delete nodes or pods, or read kube-system secrets
+- From Windows: site on 30080, deep link and API on 30081 all return 200
+- Data created through the site is still there after deleting the MySQL pod (back in 8 s)
+- Deleting a backend pod: replaced within 5 s, and 100 requests out of 100 succeeded meanwhile
+- Automatic deployment: pipeline 4 (12 min 48 s, 10 stages green) replaced version 3 with version 4 by itself, data intact
+- The first MySQL start took over 3 minutes, so its startup probe allows 10
+
+### Phase 6 checks
+- All 4 targets UP: VM, Jenkins and each of the 2 Spring pods
+- Every dashboard query returns data; Grafana loads the dashboard and data source from the repo
+- CPU alert triggered on purpose: inactive -> pending (15:32:28) -> firing (15:34:30), received by Alertmanager
+- 5xx alert triggered with 50 real errors (update sent without an id): received by Alertmanager within 30 s
+- The Jenkins executor alert is loaded and valid, but has not been triggered
+- Prometheus found the new pods by itself after the rollout; the whole Grafana dashboard was checked in the browser
+- Alertmanager shows alerts on port 9093 only; sending emails belongs to Phase 7
+- Memory with everything running: about 4.6 GB still available out of 9.7 (no pipeline running)
+- Grafana password: random, in the untracked infra/monitoring/.env
+
+### Phase 4 checks
+- A push to GitHub starts the pipeline by itself (Jenkins polls every 2 minutes)
+- Build 1 of `main`: all 9 stages green in about 13 minutes; build 2 (vulnerability fixes): green in about 9 minutes
+- Both images are on Docker Hub, tagged with the build number and `latest` (checked through the Docker Hub API)
+- SonarQube before -> after: vulnerabilities 12 -> 0, coverage 64.3% -> 77.8%; bugs, code smells, duplication and debt 0 both times
+- The first analysis checks no gate condition (no new code yet); build 2 checked them: 100% coverage on new code
+- Quality Gate proved on the throwaway branch `essai-quality-gate`: build 3 failed with 3 new issues, and Package, Images
+  Docker and Docker Hub were skipped. Build 2 had passed with bad code, because that commit was dated before the
+  branch's first analysis, so SonarQube treated it as old code
+- The "add must not overwrite" fix was also tried on real MySQL through nginx; test rows removed afterwards
+- SonarQube analyses the backend only; the frontend is tested and built but not analysed
+
+### Phase 4 notes
+- Jenkins credentials must be in the System store (`sonar-token`, `dockerhub`). They were first saved in the personal store,
+  which pipelines cannot read; a duplicate copy is still there and can be deleted.
+- SonarQube: `sonar.validateWebhooks.allowedAddresses` must contain 192.168.33.10 or the webhook is refused
+- Lost Jenkins password: infra/jenkins/reset_password.sh (tested on a throwaway Jenkins, then used for real)
+- Tokens expire after 30 days (created 2026-12-27). Revoke them at the end of the project.
 
 ### Phase 3 checks
 - Both images build in the VM; the backend runs as uid 10001
@@ -69,6 +101,22 @@ Phases 1 to 3 done and merged into `main`. Phase 4 in progress on branch `phase-
 ## Pinned versions (in infra/install_devops_tools.sh)
 Jenkins 2.580.3, Docker 29.10.2, Compose 5.8.1, Maven 3.9.16, kubectl 1.38.0, Minikube 1.39.0, JDK 21
 
+### Phase 7 and 8 checks
+- Update without an id: 400 instead of 500, checked by 4 new tests (33 in total) and on the live site
+- Requests during a deployment: pipeline 4 lost 8 of 540 (MySQL also restarted that time). After adding a 10 s `preStop` wait,
+  pipeline 5 lost 0 of 364 (MySQL did not restart). Two things differed, so the exact cause of the 8 failures is not proven
+- PetClinic job and email server settings validated on a temporary Jenkins, then applied to the real one. PetClinic has not been run yet
+- Every command of `docs/TP_KUBERNETES.md` tested, then the `tp` namespace removed. Aziz still has to do it and write the answers
+
+- Rebuild test (second VM, public repo, 2026-12-27): `vagrant up` took 8 min, every service and page worked, test record saved.
+  Not a clean pass the first time: Kubernetes took 33 min because the PC slept for 24 min, and the backend exceeded
+  the 10 min default limit (it became ready about 4 min later). Limits raised: `progressDeadlineSeconds` 1200, pipeline wait 900 s.
+  Repeated with the images deleted: whole app ready in 1 min 53 s (so the new limits were not needed that time)
+
+- Restart of the main VM: Minikube refused to start once because Docker was still busy just after boot.
+  `setup_k8s.sh` now waits for Docker. Afterwards all services, 4 targets, the data and the Jenkins credentials were back
+
 ## Next step
-After the user's login steps: merge `phase-4-jenkins` into `main`, push, get a green pipeline, record the 7 Sonar
-answers before and after fixes, then prove on a throwaway branch that the Quality Gate stops the pipeline.
+`smtp` credential from the user, then the email step in the Jenkinsfile, missing screenshots (`docs/CAPTURES.md`),
+PetClinic run and Kubernetes workshop by Aziz, final secret scan, token revocation.
+The clone `C:/devops-essai` (rebuild test) is left for the user to delete.

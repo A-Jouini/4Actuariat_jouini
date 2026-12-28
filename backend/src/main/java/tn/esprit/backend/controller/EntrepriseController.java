@@ -22,7 +22,7 @@ public class EntrepriseController {
 
     @PutMapping("/update")
     public Entreprise updateEntreprise(@RequestBody EntrepriseRequest request) {
-        return entrepriseService.updateEntreprise(request.toEntity(request.id()));
+        return entrepriseService.updateEntreprise(request.toEntity(request.requiredId()));
     }
 
     @DeleteMapping("/delete/{id}")

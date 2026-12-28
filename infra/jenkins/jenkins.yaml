@@ -9,6 +9,13 @@ unclassified:
       - name: "sonarqube"
         serverUrl: "http://192.168.33.10:9000"
         credentialsId: "sonar-token"
+  # Emails : l'adresse et le mot de passe d'application sont dans l'identifiant "smtp"
+  email-ext:
+    mailAccount:
+      smtpHost: "smtp.gmail.com"
+      smtpPort: "465"
+      useSsl: true
+      credentialsId: "smtp"
 tool:
   jdk:
     installations:
@@ -33,5 +40,30 @@ jobs:
         }
         orphanedItemStrategy {
           discardOldItems { numToKeep(5) }
+        }
+      }
+  # TP PetClinic : premier pipeline, sur un projet Spring public
+  - script: |
+      pipelineJob('petclinic') {
+        description('TP : recuperer et compiler Spring PetClinic avec Maven')
+        definition {
+          cps {
+            sandbox()
+            script("""
+              pipeline {
+                agent any
+                tools { jdk 'jdk21'; maven 'maven3' }
+                options { timestamps(); disableConcurrentBuilds() }
+                stages {
+                  stage('Checkout') {
+                    steps { git url: 'https://github.com/spring-projects/spring-petclinic.git', branch: 'main' }
+                  }
+                  stage('Compile') {
+                    steps { sh 'mvn -B -ntp clean compile' }
+                  }
+                }
+              }
+            """.stripIndent())
+          }
         }
       }

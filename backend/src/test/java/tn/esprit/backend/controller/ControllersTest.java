@@ -1,6 +1,8 @@
 package tn.esprit.backend.controller;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -23,6 +25,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -144,6 +147,14 @@ class ControllersTest {
 
         send(put("/projet-detaille/update"), "{\"id\":5,\"coutProvisoire\":12.5}");
         verify(detailleService).updateProjetDetaille(argThat(d -> d.getId() == 5L && d.getCoutProvisoire() == 12.5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"entreprise", "equipe", "projet", "projet-detaille"})
+    void updateWithoutIdReturns400(String resource) throws Exception {
+        mvc.perform(put("/" + resource + "/update").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(entrepriseService, equipeService, projetService, detailleService);
     }
 
     /** Sans l'en-tete Access-Control-Allow-Origin, le navigateur bloque l'appel d'un autre site. */

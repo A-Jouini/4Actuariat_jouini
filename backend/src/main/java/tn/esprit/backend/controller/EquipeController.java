@@ -22,7 +22,7 @@ public class EquipeController {
 
     @PutMapping("/update")
     public Equipe updateEquipe(@RequestBody EquipeRequest request) {
-        return equipeService.updateEquipe(request.toEntity(request.id()));
+        return equipeService.updateEquipe(request.toEntity(request.requiredId()));
     }
 
     @DeleteMapping("/delete/{id}")

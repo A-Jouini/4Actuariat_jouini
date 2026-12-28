@@ -1,0 +1,80 @@
+# Acces limites : Jenkins deploie dans "devops", Prometheus lit seulement les mesures des pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: jenkins, namespace: devops}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-token
+  namespace: devops
+  annotations: {kubernetes.io/service-account.name: jenkins}
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: jenkins, namespace: devops}
+rules:
+  - apiGroups: ["", apps]
+    resources: [deployments, services, configmaps, secrets, persistentvolumeclaims]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: ["", apps]
+    resources: [pods, pods/log, replicasets, events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: jenkins, namespace: devops}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: jenkins}
+subjects:
+  - {kind: ServiceAccount, name: jenkins, namespace: devops}
+---
+# Un PersistentVolume n'appartient a aucun namespace : il faut un ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: jenkins-mysql-pv}
+rules:
+  - apiGroups: [""]
+    resources: [persistentvolumes]
+    resourceNames: [mysql-pv]
+    verbs: [get, update, patch]
+  - apiGroups: [""]
+    resources: [persistentvolumes]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: jenkins-mysql-pv}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: jenkins-mysql-pv}
+subjects:
+  - {kind: ServiceAccount, name: jenkins, namespace: devops}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: devops}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: prometheus-token
+  namespace: devops
+  annotations: {kubernetes.io/service-account.name: prometheus}
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: prometheus, namespace: devops}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/proxy]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prometheus, namespace: devops}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus}
+subjects:
+  - {kind: ServiceAccount, name: prometheus, namespace: devops}
