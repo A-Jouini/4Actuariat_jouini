@@ -1,7 +1,7 @@
 # Captures d'écran à fournir
 
 Toutes les captures doivent être réelles. Ne jamais montrer un jeton ou un mot de passe.
-« Faite » : l'image existe déjà dans le dossier `docs/captures` du PC.
+« Faite » : l'image est dans le dossier [captures](captures), avec le numéro indiqué.
 
 ## Machine virtuelle
 
