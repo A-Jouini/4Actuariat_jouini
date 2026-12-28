@@ -1,6 +1,6 @@
 // Chaine CI/CD : GitHub -> tests -> SonarQube -> images Docker -> Docker Hub -> Kubernetes
 // Identifiants a creer dans Jenkins : sonar-token (texte secret), dockerhub (utilisateur + jeton),
-// kubeconfig (fichier secret cree par infra/k8s/setup_k8s.sh)
+// kubeconfig (fichier secret cree par infra/k8s/setup_k8s.sh), smtp (adresse Gmail + mot de passe d'application)
 pipeline {
     agent any
 
@@ -144,6 +144,20 @@ pipeline {
                         sh 'kubectl get deployments,pods -o wide'
                     }
                 }
+            }
+        }
+    }
+
+    // Un email a la fin de chaque pipeline. L'adresse vient de l'identifiant smtp : elle n'est pas dans le depot.
+    post {
+        always {
+            withCredentials([usernamePassword(credentialsId: 'smtp', usernameVariable: 'MAIL', passwordVariable: 'MAIL_PASSWORD')]) {
+                emailext(
+                    from: env.MAIL,
+                    to: env.MAIL,
+                    subject: "${currentBuild.currentResult} : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: "Resultat : ${currentBuild.currentResult}\nBranche : ${env.BRANCH_NAME}\nDuree : ${currentBuild.durationString}\nDetails : ${env.BUILD_URL}"
+                )
             }
         }
     }
