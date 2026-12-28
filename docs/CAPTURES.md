@@ -18,7 +18,7 @@ Toutes les captures doivent être réelles. Ne jamais montrer un jeton ou un mot
 | Page de `main` | Même page → `main` | Faite (02) |
 | Résumé du build 2 | `main` → `#2` | Faite (03) |
 | Étapes vertes avec Docker | `main` → un build → **Open Blue Ocean** | Faite (04) |
-| Étape Deploy Kubernetes | Blue Ocean, build 4 ou suivant | À faire |
+| Étape Deploy Kubernetes | Blue Ocean, `main`, build 6 | Faite (24) |
 | Tests et couverture | `main` → un build → **Résultats des tests**, **Coverage** | Faites (05, 06) |
 | Pipeline arrêté par le Quality Gate | Blue Ocean, branche `essai-quality-gate`, build 3 | Faite (07) |
 | Configuration de SonarQube | **Administrer Jenkins** → **System** → section **SonarQube servers** | À faire |
@@ -28,9 +28,9 @@ Toutes les captures doivent être réelles. Ne jamais montrer un jeton ou un mot
 
 | Capture | Écran ou commande | État |
 |---|---|---|
-| Liste des projets | http://192.168.33.10:9000/projects | Faite (08, à refaire sans la bulle d'aide) |
+| Liste des projets | http://192.168.33.10:9000/projects | Faite (08) |
 | Résultats et Quality Gate | Projet → **Summary** → **Overall Code** | Faite (09) |
-| Quality Gate en échec | Projet `4Actuariat_jouini_essai` | Faite (10, à refaire sans la bulle d'aide) |
+| Quality Gate en échec | Projet `4Actuariat_jouini_essai` | Faite (10) |
 | De 12 problèmes à 0 | Projet → **Activity** | Faite (11) |
 | Page des jetons | **My Account** → **Security** (la valeur n'est pas affichée) | Faite (12) |
 
@@ -39,7 +39,7 @@ Toutes les captures doivent être réelles. Ne jamais montrer un jeton ou un mot
 | Capture | Écran ou commande | État |
 |---|---|---|
 | Les deux images | Page **Tags** de chaque image | Faites (13, 14) |
-| Le dépôt | https://github.com/A-Jouini/4Actuariat_jouini | Faite (15) |
+| Le dépôt | https://github.com/A-Jouini/4Actuariat_jouini | À refaire |
 
 ## Kubernetes
 
